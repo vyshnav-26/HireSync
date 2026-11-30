@@ -8,6 +8,10 @@ import com.hiresync.model.dto.LoginRequest;
 import com.hiresync.model.dto.RegisterRequest;
 import com.hiresync.model.dto.UserSummaryResponse;
 import com.hiresync.model.enums.Role;
+import com.hiresync.security.CustomAccessDeniedHandler;
+import com.hiresync.security.JwtAuthenticationEntryPoint;
+import com.hiresync.security.JwtAuthenticationFilter;
+import com.hiresync.security.JwtService;
 import com.hiresync.security.SecurityConfig;
 import com.hiresync.service.AuthService;
 import org.junit.jupiter.api.DisplayName;
@@ -17,6 +21,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -35,7 +40,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = AuthController.class)
-@Import({SecurityConfig.class, GlobalExceptionHandler.class})
+@Import({
+        SecurityConfig.class,
+        JwtAuthenticationFilter.class,
+        JwtAuthenticationEntryPoint.class,
+        CustomAccessDeniedHandler.class,
+        GlobalExceptionHandler.class
+})
 class AuthControllerTest {
 
     @Autowired
@@ -46,6 +57,12 @@ class AuthControllerTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private JwtService jwtService;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @Test
     @DisplayName("POST /api/v1/auth/register - Should return 201 Created and UserSummaryResponse on valid request")
