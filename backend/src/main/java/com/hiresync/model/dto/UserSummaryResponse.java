@@ -80,6 +80,13 @@ public class UserSummaryResponse {
         this.role = role;
     }
 
+    public String getName() {
+        if (firstName == null && lastName == null) {
+            return null;
+        }
+        return ((firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "")).trim();
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }

@@ -3,6 +3,8 @@ package com.hiresync.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hiresync.exception.ApiException;
 import com.hiresync.exception.GlobalExceptionHandler;
+import com.hiresync.model.dto.AuthResponse;
+import com.hiresync.model.dto.LoginRequest;
 import com.hiresync.model.dto.RegisterRequest;
 import com.hiresync.model.dto.UserSummaryResponse;
 import com.hiresync.model.enums.Role;
@@ -24,7 +26,6 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
-import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -163,5 +164,95 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.data.password", containsString("at least 8 characters")));
 
         verify(authService, never()).register(any());
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/auth/login - Should return 200 OK and AuthResponse on valid credentials")
+    void login_WhenValidCredentials_ShouldReturnOkWithTokens() throws Exception {
+        LoginRequest request = new LoginRequest("user@example.com", "Password123!");
+
+        UUID userId = UUID.randomUUID();
+        UserSummaryResponse userSummary = new UserSummaryResponse(
+                userId,
+                "user@example.com",
+                "Alice",
+                "Wonderland",
+                Role.CANDIDATE,
+                Instant.now()
+        );
+
+        AuthResponse authResponse = new AuthResponse(
+                "mock.access.token",
+                "mock.refresh.token",
+                "Bearer",
+                86400L,
+                userSummary
+        );
+
+        when(authService.login(any(LoginRequest.class))).thenReturn(authResponse);
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success", is(true)))
+                .andExpect(jsonPath("$.message", is("Login successful")))
+                .andExpect(jsonPath("$.data.accessToken", is("mock.access.token")))
+                .andExpect(jsonPath("$.data.token", is("mock.access.token")))
+                .andExpect(jsonPath("$.data.refreshToken", is("mock.refresh.token")))
+                .andExpect(jsonPath("$.data.tokenType", is("Bearer")))
+                .andExpect(jsonPath("$.data.expiresIn", is(86400)))
+                .andExpect(jsonPath("$.data.user.id", is(userId.toString())))
+                .andExpect(jsonPath("$.data.user.email", is("user@example.com")))
+                .andExpect(jsonPath("$.data.user.role", is("CANDIDATE")));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/auth/login - Should return 401 Unauthorized when credentials are invalid")
+    void login_WhenInvalidCredentials_ShouldReturnUnauthorized() throws Exception {
+        LoginRequest request = new LoginRequest("user@example.com", "WrongPassword!");
+
+        when(authService.login(any(LoginRequest.class)))
+                .thenThrow(new ApiException("Invalid email or password", HttpStatus.UNAUTHORIZED));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success", is(false)))
+                .andExpect(jsonPath("$.message", is("Invalid email or password")))
+                .andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/auth/login - Should return 400 Bad Request when request body has blank fields")
+    void login_WhenBlankFields_ShouldReturnBadRequest() throws Exception {
+        LoginRequest emptyRequest = new LoginRequest("", "");
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(emptyRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success", is(false)))
+                .andExpect(jsonPath("$.message", is("Validation failed")))
+                .andExpect(jsonPath("$.data.email", notNullValue()))
+                .andExpect(jsonPath("$.data.password", notNullValue()));
+
+        verify(authService, never()).login(any());
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/auth/login - Should return 400 Bad Request when email format is invalid")
+    void login_WhenInvalidEmailFormat_ShouldReturnBadRequest() throws Exception {
+        LoginRequest request = new LoginRequest("not-an-email", "Password123!");
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success", is(false)))
+                .andExpect(jsonPath("$.data.email", notNullValue()));
+
+        verify(authService, never()).login(any());
     }
 }
