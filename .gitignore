@@ -48,3 +48,7 @@ Thumbs.db
 .env.local
 .env.*.local
 *.env
+
+# AI Agent Configuration
+AGENTS.md
+agent.md

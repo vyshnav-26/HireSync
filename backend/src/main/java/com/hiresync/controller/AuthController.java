@@ -1,6 +1,8 @@
 package com.hiresync.controller;
 
 import com.hiresync.model.dto.ApiResponse;
+import com.hiresync.model.dto.AuthResponse;
+import com.hiresync.model.dto.LoginRequest;
 import com.hiresync.model.dto.RegisterRequest;
 import com.hiresync.model.dto.UserSummaryResponse;
 import com.hiresync.service.AuthService;
@@ -37,5 +39,17 @@ public class AuthController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(ApiResponse.success(response, "Candidate registered successfully"));
+    }
+
+    /**
+     * Authenticates a user with email and password credentials.
+     *
+     * @param request user login credentials
+     * @return authentication response containing tokens and user profile
+     */
+    @PostMapping("/login")
+    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
+        AuthResponse response = authService.login(request);
+        return ResponseEntity.ok(ApiResponse.success(response, "Login successful"));
     }
 }
