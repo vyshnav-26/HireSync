@@ -38,16 +38,8 @@ export const Navbar: FC = () => {
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-6">
-            <Link
-              to="/jobs"
-              className={`text-sm font-medium transition-colors hover:text-primary-600 ${
-                isActive('/jobs') ? 'text-primary-600' : 'text-slate-600'
-              }`}
-            >
-              Browse Jobs
-            </Link>
-            {isAuthenticated && (
+          {isAuthenticated && (
+            <nav className="hidden md:flex items-center gap-6">
               <Link
                 to="/dashboard"
                 className={`text-sm font-medium transition-colors hover:text-primary-600 ${
@@ -56,8 +48,8 @@ export const Navbar: FC = () => {
               >
                 Dashboard
               </Link>
-            )}
-          </nav>
+            </nav>
+          )}
 
           {/* Right Section: Actions */}
           <div className="hidden md:flex items-center gap-3">
@@ -88,7 +80,7 @@ export const Navbar: FC = () => {
                 </Link>
                 <Link to="/register">
                   <Button variant="primary" size="sm">
-                    Get Started
+                    Sign Up
                   </Button>
                 </Link>
               </div>
@@ -111,13 +103,6 @@ export const Navbar: FC = () => {
       {/* Mobile menu dropdown */}
       {mobileMenuOpen && (
         <div className="md:hidden border-b border-slate-200 bg-white px-4 pt-2 pb-4 space-y-2">
-          <Link
-            to="/jobs"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Browse Jobs
-          </Link>
           {isAuthenticated && (
             <Link
               to="/dashboard"
@@ -159,7 +144,7 @@ export const Navbar: FC = () => {
                 </Link>
                 <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
                   <Button variant="primary" size="sm" className="w-full justify-center">
-                    Get Started
+                    Sign Up
                   </Button>
                 </Link>
               </div>
