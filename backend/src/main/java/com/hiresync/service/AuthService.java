@@ -27,5 +27,22 @@ public interface AuthService {
      * @throws com.hiresync.exception.ApiException with HttpStatus.UNAUTHORIZED if credentials are invalid
      */
     AuthResponse login(LoginRequest request);
+
+    /**
+     * Refreshes an authenticated session by rotating the refresh token and generating a new access token.
+     *
+     * @param request the refresh token request
+     * @return authentication response containing new tokens and user details
+     * @throws com.hiresync.exception.ApiException with HttpStatus.UNAUTHORIZED if token is invalid, expired, revoked, or user not found
+     */
+    AuthResponse refreshToken(com.hiresync.model.dto.RefreshTokenRequest request);
+
+    /**
+     * Logs out a user by invalidating the current access token and/or refresh token.
+     *
+     * @param authHeader the Authorization header value containing Bearer access token (optional)
+     * @param request the logout request containing refresh token (optional)
+     */
+    void logout(String authHeader, com.hiresync.model.dto.LogoutRequest request);
 }
 

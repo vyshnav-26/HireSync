@@ -82,7 +82,7 @@
 - [x] **[Issue #14]** Define `User` entity, `Role` enum (`ROLE_ADMIN`, `ROLE_RECRUITER`, `ROLE_CANDIDATE`), and `UserRepository`
 - [x] **[Issue #15]** Implement candidate self-registration API endpoint (`POST /api/v1/auth/register`) with BCrypt hashing
 - [x] **[Issue #16]** Implement login API endpoint (`POST /api/v1/auth/login`) and `JwtService` token generation
-- [ ] **[Issue #17]** Implement refresh token rotation and Redis-backed token revocation blocklist (`POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`)
+- [x] **[Issue #17]** Implement refresh token rotation and Redis-backed token revocation blocklist (`POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`)
 - [ ] **[Issue #18]** Wire `JwtAuthenticationFilter` and Spring Security filter chain with RBAC rules
 - [ ] **[Issue #19]** Build frontend Login view with credential validation and error states
 - [ ] **[Issue #20]** Build frontend Registration view with validation rules

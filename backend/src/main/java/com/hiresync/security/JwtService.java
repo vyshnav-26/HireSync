@@ -67,6 +67,14 @@ public interface JwtService {
     Date extractExpiration(String token);
 
     /**
+     * Extracts the token type claim (e.g. ACCESS or REFRESH) from the token.
+     *
+     * @param token the JWT string
+     * @return token type string
+     */
+    String extractTokenType(String token);
+
+    /**
      * Returns the configured access token expiration time in milliseconds.
      *
      * @return expiration in ms
