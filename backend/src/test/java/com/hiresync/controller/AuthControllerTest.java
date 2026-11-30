@@ -255,4 +255,81 @@ class AuthControllerTest {
 
         verify(authService, never()).login(any());
     }
+
+    @Test
+    @DisplayName("POST /api/v1/auth/refresh - Should return 200 OK and fresh AuthResponse on valid token")
+    void refresh_WhenValidToken_ShouldReturnOk() throws Exception {
+        com.hiresync.model.dto.RefreshTokenRequest request = new com.hiresync.model.dto.RefreshTokenRequest("valid.refresh.token");
+        UUID userId = UUID.randomUUID();
+        UserSummaryResponse userSummary = new UserSummaryResponse(
+                userId,
+                "user@example.com",
+                "John",
+                "Doe",
+                Role.CANDIDATE,
+                Instant.now()
+        );
+        AuthResponse authResponse = new AuthResponse("new.access.token", "new.refresh.token", 3600L, userSummary);
+
+        when(authService.refreshToken(any(com.hiresync.model.dto.RefreshTokenRequest.class))).thenReturn(authResponse);
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success", is(true)))
+                .andExpect(jsonPath("$.message", is("Token refreshed successfully")))
+                .andExpect(jsonPath("$.data.accessToken", is("new.access.token")))
+                .andExpect(jsonPath("$.data.refreshToken", is("new.refresh.token")))
+                .andExpect(jsonPath("$.data.expiresIn", is(3600)))
+                .andExpect(jsonPath("$.data.user.email", is("user@example.com")));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/auth/refresh - Should return 400 Bad Request when refreshToken is blank")
+    void refresh_WhenBlankToken_ShouldReturnBadRequest() throws Exception {
+        com.hiresync.model.dto.RefreshTokenRequest request = new com.hiresync.model.dto.RefreshTokenRequest("");
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success", is(false)))
+                .andExpect(jsonPath("$.message", is("Validation failed")))
+                .andExpect(jsonPath("$.data.refreshToken", notNullValue()));
+
+        verify(authService, never()).refreshToken(any());
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/auth/refresh - Should return 401 Unauthorized when service throws Unauthorized")
+    void refresh_WhenServiceThrowsUnauthorized_ShouldReturnUnauthorized() throws Exception {
+        com.hiresync.model.dto.RefreshTokenRequest request = new com.hiresync.model.dto.RefreshTokenRequest("invalid.token");
+
+        when(authService.refreshToken(any(com.hiresync.model.dto.RefreshTokenRequest.class)))
+                .thenThrow(new ApiException("Invalid or expired refresh token", HttpStatus.UNAUTHORIZED));
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success", is(false)))
+                .andExpect(jsonPath("$.message", is("Invalid or expired refresh token")));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/auth/logout - Should return 200 OK when logout is called")
+    void logout_ShouldReturnOk() throws Exception {
+        com.hiresync.model.dto.LogoutRequest request = new com.hiresync.model.dto.LogoutRequest("valid.refresh.token");
+
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .header("Authorization", "Bearer valid.access.token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success", is(true)))
+                .andExpect(jsonPath("$.message", is("Logged out successfully")));
+
+        verify(authService).logout(org.mockito.ArgumentMatchers.eq("Bearer valid.access.token"), any(com.hiresync.model.dto.LogoutRequest.class));
+    }
 }

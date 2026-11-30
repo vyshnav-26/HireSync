@@ -28,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,6 +44,9 @@ class AuthServiceTest {
 
     @Mock
     private JwtService jwtService;
+
+    @Mock
+    private com.hiresync.security.TokenBlocklistService tokenBlocklistService;
 
     @InjectMocks
     private AuthServiceImpl authService;
@@ -229,5 +233,121 @@ class AuthServiceTest {
                 });
 
         verify(jwtService, never()).generateAccessToken(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Should rotate tokens and blocklist old refresh token when valid")
+    void refreshToken_WhenValid_ShouldRotateTokensAndBlocklistOldToken() {
+        String oldRefreshToken = "old.refresh.token";
+        com.hiresync.model.dto.RefreshTokenRequest request = new com.hiresync.model.dto.RefreshTokenRequest(oldRefreshToken);
+
+        when(jwtService.validateToken(oldRefreshToken)).thenReturn(true);
+        when(jwtService.extractTokenType(oldRefreshToken)).thenReturn(com.hiresync.security.JwtServiceImpl.TOKEN_TYPE_REFRESH);
+        when(jwtService.extractUserId(oldRefreshToken)).thenReturn(userId);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
+
+        long futureExpiry = System.currentTimeMillis() + 600000;
+        when(jwtService.extractExpiration(oldRefreshToken)).thenReturn(new java.util.Date(futureExpiry));
+        when(jwtService.generateAccessToken(existingUser)).thenReturn("new.access.token");
+        when(jwtService.generateRefreshToken(existingUser)).thenReturn("new.refresh.token");
+        when(jwtService.getAccessTokenExpirationMs()).thenReturn(86400000L);
+
+        AuthResponse response = authService.refreshToken(request);
+
+        assertThat(response).isNotNull();
+        assertThat(response.getAccessToken()).isEqualTo("new.access.token");
+        assertThat(response.getRefreshToken()).isEqualTo("new.refresh.token");
+        assertThat(response.getExpiresIn()).isEqualTo(86400L);
+        assertThat(response.getUser().getEmail()).isEqualTo("candidate@example.com");
+
+        verify(tokenBlocklistService).blocklistToken(eq(oldRefreshToken), any(Long.class));
+    }
+
+    @Test
+    @DisplayName("Should throw Unauthorized when refresh token is invalid or expired")
+    void refreshToken_WhenInvalid_ShouldThrowUnauthorized() {
+        String invalidToken = "invalid.token";
+        com.hiresync.model.dto.RefreshTokenRequest request = new com.hiresync.model.dto.RefreshTokenRequest(invalidToken);
+
+        when(jwtService.validateToken(invalidToken)).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.refreshToken(request))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> {
+                    ApiException apiEx = (ApiException) ex;
+                    assertThat(apiEx.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
+                    assertThat(apiEx.getMessage()).isEqualTo("Invalid or expired refresh token");
+                });
+
+        verify(tokenBlocklistService, never()).blocklistToken(anyString(), any(Long.class));
+    }
+
+    @Test
+    @DisplayName("Should throw Unauthorized when provided token is not a refresh token")
+    void refreshToken_WhenTokenTypeNotRefresh_ShouldThrowUnauthorized() {
+        String token = "access.token";
+        com.hiresync.model.dto.RefreshTokenRequest request = new com.hiresync.model.dto.RefreshTokenRequest(token);
+
+        when(jwtService.validateToken(token)).thenReturn(true);
+        when(jwtService.extractTokenType(token)).thenReturn(com.hiresync.security.JwtServiceImpl.TOKEN_TYPE_ACCESS);
+
+        assertThatThrownBy(() -> authService.refreshToken(request))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> {
+                    ApiException apiEx = (ApiException) ex;
+                    assertThat(apiEx.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
+                    assertThat(apiEx.getMessage()).isEqualTo("Provided token is not a refresh token");
+                });
+
+        verify(tokenBlocklistService, never()).blocklistToken(anyString(), any(Long.class));
+    }
+
+    @Test
+    @DisplayName("Should throw Unauthorized when user in refresh token is not found")
+    void refreshToken_WhenUserNotFound_ShouldThrowUnauthorized() {
+        String token = "valid.refresh.token";
+        com.hiresync.model.dto.RefreshTokenRequest request = new com.hiresync.model.dto.RefreshTokenRequest(token);
+
+        when(jwtService.validateToken(token)).thenReturn(true);
+        when(jwtService.extractTokenType(token)).thenReturn(com.hiresync.security.JwtServiceImpl.TOKEN_TYPE_REFRESH);
+        when(jwtService.extractUserId(token)).thenReturn(userId);
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.refreshToken(request))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> {
+                    ApiException apiEx = (ApiException) ex;
+                    assertThat(apiEx.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
+                    assertThat(apiEx.getMessage()).isEqualTo("User not found");
+                });
+
+        verify(tokenBlocklistService, never()).blocklistToken(anyString(), any(Long.class));
+    }
+
+    @Test
+    @DisplayName("logout should blocklist both access and refresh tokens when valid")
+    void logout_WhenBothTokensProvided_ShouldBlocklistBoth() {
+        String accessToken = "access.token";
+        String refreshToken = "refresh.token";
+        String authHeader = "Bearer " + accessToken;
+        com.hiresync.model.dto.LogoutRequest request = new com.hiresync.model.dto.LogoutRequest(refreshToken);
+
+        when(jwtService.validateToken(accessToken)).thenReturn(true);
+        when(jwtService.extractExpiration(accessToken)).thenReturn(new java.util.Date(System.currentTimeMillis() + 60000));
+        when(jwtService.validateToken(refreshToken)).thenReturn(true);
+        when(jwtService.extractExpiration(refreshToken)).thenReturn(new java.util.Date(System.currentTimeMillis() + 120000));
+
+        authService.logout(authHeader, request);
+
+        verify(tokenBlocklistService).blocklistToken(eq(accessToken), any(Long.class));
+        verify(tokenBlocklistService).blocklistToken(eq(refreshToken), any(Long.class));
+    }
+
+    @Test
+    @DisplayName("logout should gracefully handle null or invalid tokens")
+    void logout_WhenTokensNullOrInvalid_ShouldNotBlocklist() {
+        authService.logout(null, null);
+
+        verify(tokenBlocklistService, never()).blocklistToken(anyString(), any(Long.class));
     }
 }

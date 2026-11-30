@@ -11,6 +11,9 @@ import java.util.Date;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class JwtServiceTest {
 
@@ -19,12 +22,14 @@ class JwtServiceTest {
     private static final long REFRESH_EXPIRATION_MS = 86400000; // 24 hours
 
     private JwtServiceImpl jwtService;
+    private TokenBlocklistService tokenBlocklistService;
     private User testUser;
     private UUID userId;
 
     @BeforeEach
     void setUp() {
-        jwtService = new JwtServiceImpl(TEST_SECRET, ACCESS_EXPIRATION_MS, REFRESH_EXPIRATION_MS);
+        tokenBlocklistService = mock(TokenBlocklistService.class);
+        jwtService = new JwtServiceImpl(TEST_SECRET, ACCESS_EXPIRATION_MS, REFRESH_EXPIRATION_MS, tokenBlocklistService);
         userId = UUID.randomUUID();
         testUser = new User(
                 userId,
@@ -83,10 +88,29 @@ class JwtServiceTest {
     @Test
     @DisplayName("validateToken should return false for expired token")
     void validateToken_WhenExpired_ShouldReturnFalse() {
-        JwtServiceImpl expiredJwtService = new JwtServiceImpl(TEST_SECRET, -1000, -1000);
+        JwtServiceImpl expiredJwtService = new JwtServiceImpl(TEST_SECRET, -1000, -1000, tokenBlocklistService);
         String expiredToken = expiredJwtService.generateAccessToken(testUser);
 
         assertThat(expiredJwtService.validateToken(expiredToken)).isFalse();
+    }
+
+    @Test
+    @DisplayName("validateToken should return false when token is blocklisted")
+    void validateToken_WhenTokenIsBlocklisted_ShouldReturnFalse() {
+        String token = jwtService.generateAccessToken(testUser);
+        when(tokenBlocklistService.isTokenBlocklisted(token)).thenReturn(true);
+
+        assertThat(jwtService.validateToken(token)).isFalse();
+    }
+
+    @Test
+    @DisplayName("extractTokenType should return correct token types")
+    void extractTokenType_ShouldReturnCorrectType() {
+        String accessToken = jwtService.generateAccessToken(testUser);
+        String refreshToken = jwtService.generateRefreshToken(testUser);
+
+        assertThat(jwtService.extractTokenType(accessToken)).isEqualTo(JwtServiceImpl.TOKEN_TYPE_ACCESS);
+        assertThat(jwtService.extractTokenType(refreshToken)).isEqualTo(JwtServiceImpl.TOKEN_TYPE_REFRESH);
     }
 
     @Test

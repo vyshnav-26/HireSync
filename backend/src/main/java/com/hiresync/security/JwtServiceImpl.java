@@ -29,15 +29,18 @@ public class JwtServiceImpl implements JwtService {
     private final SecretKey secretKey;
     private final long accessTokenExpirationMs;
     private final long refreshTokenExpirationMs;
+    private final TokenBlocklistService tokenBlocklistService;
 
     public JwtServiceImpl(
             @Value("${jwt.secret}") String secret,
             @Value("${jwt.expiration-ms:86400000}") long accessTokenExpirationMs,
-            @Value("${jwt.refresh-expiration-ms:604800000}") long refreshTokenExpirationMs
+            @Value("${jwt.refresh-expiration-ms:604800000}") long refreshTokenExpirationMs,
+            TokenBlocklistService tokenBlocklistService
     ) {
         this.secretKey = initSigningKey(secret);
         this.accessTokenExpirationMs = accessTokenExpirationMs;
         this.refreshTokenExpirationMs = refreshTokenExpirationMs;
+        this.tokenBlocklistService = tokenBlocklistService;
     }
 
     private SecretKey initSigningKey(String secret) {
@@ -83,12 +86,21 @@ public class JwtServiceImpl implements JwtService {
 
     @Override
     public boolean validateToken(String token) {
+        if (token == null || token.isBlank()) {
+            return false;
+        }
         try {
             extractAllClaims(token);
-            return true;
+            return !tokenBlocklistService.isTokenBlocklisted(token);
         } catch (JwtException | IllegalArgumentException e) {
             return false;
         }
+    }
+
+    @Override
+    public String extractTokenType(String token) {
+        Claims claims = extractAllClaims(token);
+        return claims.get(CLAIM_TOKEN_TYPE, String.class);
     }
 
     @Override
