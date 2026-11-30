@@ -79,8 +79,8 @@
 > **Objective:** Deliver functional recruitment workflows—job requisition, candidate applications, document ingestion, Gemini-powered resume screening, and recruiter Kanban pipeline management.
 
 #### Milestone 2.1: Authentication & Role-Based Access Control (RBAC)
-- [ ] **[Issue #14]** Define `User` entity, `Role` enum (`ROLE_ADMIN`, `ROLE_RECRUITER`, `ROLE_CANDIDATE`), and `UserRepository`
-- [ ] **[Issue #15]** Implement candidate self-registration API endpoint (`POST /api/v1/auth/register`) with BCrypt hashing
+- [x] **[Issue #14]** Define `User` entity, `Role` enum (`ROLE_ADMIN`, `ROLE_RECRUITER`, `ROLE_CANDIDATE`), and `UserRepository`
+- [x] **[Issue #15]** Implement candidate self-registration API endpoint (`POST /api/v1/auth/register`) with BCrypt hashing
 - [ ] **[Issue #16]** Implement login API endpoint (`POST /api/v1/auth/login`) and `JwtService` token generation
 - [ ] **[Issue #17]** Implement refresh token rotation and Redis-backed token revocation blocklist (`POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`)
 - [ ] **[Issue #18]** Wire `JwtAuthenticationFilter` and Spring Security filter chain with RBAC rules
