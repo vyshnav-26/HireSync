@@ -48,8 +48,9 @@ services:
   # Object Storage: MinIO (S3-compatible)
   # ==========================================
   minio:
-    image: minio/minio:latest
+    image: soldevelo/minio:latest
     container_name: hiresync-minio
+    user: "0:0"
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -73,7 +74,7 @@ services:
   # MinIO Default Bucket Initializer
   # ==========================================
   minio-init:
-    image: minio/mc:latest
+    image: cgr.dev/chainguard/minio-client:latest-dev
     container_name: hiresync-minio-init
     depends_on:
       minio:
@@ -97,6 +98,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     image: hiresync-backend:latest
+    pull_policy: build
     container_name: hiresync-backend
     restart: unless-stopped
     depends_on:
