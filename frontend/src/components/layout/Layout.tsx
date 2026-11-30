@@ -1,7 +1,6 @@
 import type { FC } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Navbar } from './Navbar';
-import { Footer } from './Footer';
 
 export const Layout: FC = () => {
   return (
@@ -10,7 +9,6 @@ export const Layout: FC = () => {
       <main className="flex-1">
         <Outlet />
       </main>
-      <Footer />
     </div>
   );
 };
