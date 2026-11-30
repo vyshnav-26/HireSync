@@ -1,5 +1,6 @@
 package com.hiresync.security;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,7 @@ public class TokenBlocklistServiceImpl implements TokenBlocklistService {
 
     private final RedisOperations<String, String> redisTemplate;
 
+    @Autowired
     public TokenBlocklistServiceImpl(StringRedisTemplate redisTemplate) {
         this.redisTemplate = redisTemplate;
     }
