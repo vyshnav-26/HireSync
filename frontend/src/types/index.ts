@@ -1,4 +1,4 @@
-export type Role = 'ROLE_ADMIN' | 'ROLE_RECRUITER' | 'ROLE_CANDIDATE';
+export type Role = 'ADMIN' | 'RECRUITER' | 'CANDIDATE';
 
 export interface User {
   id: string;
@@ -10,8 +10,11 @@ export interface User {
 }
 
 export interface AuthResponse {
-  token: string;
+  token?: string;
+  accessToken?: string;
   refreshToken?: string;
+  tokenType?: string;
+  expiresIn?: number;
   user: User;
 }
 
@@ -20,11 +23,14 @@ export interface LoginRequest {
   password: string;
 }
 
+export type RegisterRole = 'CANDIDATE' | 'RECRUITER';
+
 export interface RegisterRequest {
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
-  role: Role;
+  role: RegisterRole;
 }
 
 export type JobStatus = 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED';

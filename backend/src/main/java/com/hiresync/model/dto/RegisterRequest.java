@@ -1,5 +1,6 @@
 package com.hiresync.model.dto;
 
+import com.hiresync.model.enums.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -20,14 +21,21 @@ public class RegisterRequest {
     @NotBlank(message = "Last name is required")
     private String lastName;
 
+    private Role role;
+
     public RegisterRequest() {
     }
 
     public RegisterRequest(String email, String password, String firstName, String lastName) {
+        this(email, password, firstName, lastName, Role.CANDIDATE);
+    }
+
+    public RegisterRequest(String email, String password, String firstName, String lastName, Role role) {
         this.email = email;
         this.password = password;
         this.firstName = firstName;
         this.lastName = lastName;
+        this.role = role;
     }
 
     public String getEmail() {
@@ -60,5 +68,13 @@ public class RegisterRequest {
 
     public void setLastName(String lastName) {
         this.lastName = lastName;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
     }
 }

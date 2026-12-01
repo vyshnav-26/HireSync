@@ -10,8 +10,8 @@ export const authService = {
     throw new Error(response.data.message || 'Login failed');
   },
 
-  async register(payload: RegisterRequest): Promise<AuthResponse> {
-    const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/register', payload);
+  async register(payload: RegisterRequest): Promise<User> {
+    const response = await apiClient.post<ApiResponse<User>>('/auth/register', payload);
     if (response.data.data) {
       return response.data.data;
     }

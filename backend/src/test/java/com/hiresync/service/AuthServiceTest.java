@@ -122,6 +122,49 @@ class AuthServiceTest {
     }
 
     @Test
+    @DisplayName("Should successfully register recruiter when Role.RECRUITER is requested")
+    void register_WhenRoleIsRecruiter_ShouldCreateRecruiterUser() {
+        RegisterRequest recruiterRequest = new RegisterRequest(
+                "recruiter@example.com",
+                "SecurePass123!",
+                "Jane",
+                "Smith",
+                Role.RECRUITER
+        );
+
+        when(userRepository.existsByEmail("recruiter@example.com")).thenReturn(false);
+        when(passwordEncoder.encode("SecurePass123!")).thenReturn("$2a$10$encodedPasswordHash");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UserSummaryResponse response = authService.register(recruiterRequest);
+
+        assertThat(response.getRole()).isEqualTo(Role.RECRUITER);
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(userCaptor.capture());
+        assertThat(userCaptor.getValue().getRole()).isEqualTo(Role.RECRUITER);
+    }
+
+    @Test
+    @DisplayName("Should reject admin self-registration with 403 Forbidden")
+    void register_WhenRoleIsAdmin_ShouldThrowForbidden() {
+        RegisterRequest adminRequest = new RegisterRequest(
+                "admin@example.com",
+                "SecurePass123!",
+                "Admin",
+                "User",
+                Role.ADMIN
+        );
+
+        assertThatThrownBy(() -> authService.register(adminRequest))
+                .isInstanceOf(ApiException.class)
+                .hasMessage("Admin self-registration is not allowed")
+                .extracting(ex -> ((ApiException) ex).getStatus())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
     @DisplayName("Should normalize email by trimming and converting to lowercase")
     void register_ShouldNormalizeEmail() {
         RegisterRequest requestWithWhitespace = new RegisterRequest(

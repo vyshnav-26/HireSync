@@ -1,15 +1,18 @@
 import { useAuthStore } from '../store/authStore';
 
 export const useAuth = () => {
-  const { user, token, isAuthenticated, isLoading, login, logout, updateUser } = useAuthStore();
+  const { user, token, refreshToken, isAuthenticated, isLoading, login, logout, updateUser } =
+    useAuthStore();
 
-  const isRecruiter = user?.role === 'ROLE_RECRUITER' || user?.role === 'ROLE_ADMIN';
-  const isAdmin = user?.role === 'ROLE_ADMIN';
-  const isCandidate = user?.role === 'ROLE_CANDIDATE';
+  const normalizedRole = user?.role?.replace(/^ROLE_/, '');
+  const isRecruiter = normalizedRole === 'RECRUITER' || normalizedRole === 'ADMIN';
+  const isAdmin = normalizedRole === 'ADMIN';
+  const isCandidate = normalizedRole === 'CANDIDATE';
 
   return {
     user,
     token,
+    refreshToken,
     isAuthenticated,
     isLoading,
     isRecruiter,
