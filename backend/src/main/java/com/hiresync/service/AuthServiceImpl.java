@@ -45,6 +45,11 @@ public class AuthServiceImpl implements AuthService {
     public UserSummaryResponse register(RegisterRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
 
+        Role requestedRole = request.getRole() != null ? request.getRole() : Role.CANDIDATE;
+        if (requestedRole == Role.ADMIN) {
+            throw new ApiException("Admin self-registration is not allowed", HttpStatus.FORBIDDEN);
+        }
+
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new ApiException("An account with this email already exists", HttpStatus.CONFLICT);
         }
@@ -56,7 +61,7 @@ public class AuthServiceImpl implements AuthService {
                 hashedPassword,
                 request.getFirstName().trim(),
                 request.getLastName().trim(),
-                Role.CANDIDATE
+                requestedRole
         );
 
         User savedUser = userRepository.save(user);

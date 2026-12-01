@@ -103,6 +103,37 @@ class AuthControllerTest {
     }
 
     @Test
+    @DisplayName("POST /api/v1/auth/register - Should return 201 Created for Recruiter registration")
+    void register_WhenRoleIsRecruiter_ShouldReturnCreated() throws Exception {
+        RegisterRequest request = new RegisterRequest(
+                "recruiter@example.com",
+                "Password123!",
+                "Bob",
+                "Builder",
+                Role.RECRUITER
+        );
+
+        UUID userId = UUID.randomUUID();
+        UserSummaryResponse response = new UserSummaryResponse(
+                userId,
+                "recruiter@example.com",
+                "Bob",
+                "Builder",
+                Role.RECRUITER,
+                Instant.now()
+        );
+
+        when(authService.register(any(RegisterRequest.class))).thenReturn(response);
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success", is(true)))
+                .andExpect(jsonPath("$.data.role", is("RECRUITER")));
+    }
+
+    @Test
     @DisplayName("POST /api/v1/auth/register - Should return 409 Conflict when email already exists")
     void register_WhenDuplicateEmail_ShouldReturnConflict() throws Exception {
         RegisterRequest request = new RegisterRequest(
