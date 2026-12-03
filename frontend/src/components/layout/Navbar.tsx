@@ -3,16 +3,19 @@ import type { FC } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Briefcase, Menu, X, LogOut, User as UserIcon, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { authService } from '../../services/authService';
 import { Button } from '../common/Button';
 
 export const Navbar: FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, refreshToken, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await authService.logout(refreshToken);
     logout();
+    setMobileMenuOpen(false);
     navigate('/login');
   };
 
