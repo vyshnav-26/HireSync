@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import type { FC } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Layout } from './components/layout/Layout';
@@ -9,8 +10,15 @@ import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { Dashboard } from './pages/Dashboard';
 import { NotFound } from './pages/NotFound';
+import { useAuthStore } from './store/authStore';
 
 const App: FC = () => {
+  const loadSession = useAuthStore((state) => state.loadSession);
+
+  useEffect(() => {
+    loadSession();
+  }, [loadSession]);
+
   return (
     <BrowserRouter>
       <Routes>
@@ -43,6 +51,14 @@ const App: FC = () => {
             element={
               <ProtectedRoute>
                 <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="dashboard/jobs"
+            element={
+              <ProtectedRoute allowedRoles={['RECRUITER', 'ADMIN']}>
+                <Jobs />
               </ProtectedRoute>
             }
           />

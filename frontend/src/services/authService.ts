@@ -18,14 +18,24 @@ export const authService = {
     throw new Error(response.data.message || 'Registration failed');
   },
 
+  async refresh(refreshToken: string): Promise<AuthResponse> {
+    const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/refresh', {
+      refreshToken,
+    });
+    if (response.data.data) {
+      return response.data.data;
+    }
+    throw new Error(response.data.message || 'Token refresh failed');
+  },
+
   async getCurrentUser(): Promise<User | undefined> {
     const response = await apiClient.get<ApiResponse<User>>('/auth/me');
     return response.data.data;
   },
 
-  async logout(): Promise<void> {
+  async logout(refreshToken?: string | null): Promise<void> {
     try {
-      await apiClient.post('/auth/logout');
+      await apiClient.post('/auth/logout', refreshToken ? { refreshToken } : undefined);
     } catch {
       // Ignored if unauthenticated or network failure
     }

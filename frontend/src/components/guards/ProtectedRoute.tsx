@@ -9,15 +9,23 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const location = useLocation();
+
+  if (isLoading) {
+    return null;
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/" replace />;
+  if (allowedRoles) {
+    const normalizedRole = user?.role?.replace(/^ROLE_/, '') as Role | undefined;
+    if (!normalizedRole || !allowedRoles.includes(normalizedRole)) {
+      const fallbackPath = location.pathname === '/dashboard' ? '/' : '/dashboard';
+      return <Navigate to={fallbackPath} replace />;
+    }
   }
 
   return <>{children}</>;

@@ -7,7 +7,11 @@ interface PublicOnlyRouteProps {
 }
 
 export const PublicOnlyRoute: FC<PublicOnlyRouteProps> = ({ children }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return null;
+  }
 
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
